@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beam Deflection Simulations</title>
+<style>
+* { box-sizing: border-box; }
+body { margin:0; background:#fff; color:#252525; font-family:Arial,Helvetica,sans-serif; }
+main { max-width:1600px; margin:0 auto; padding:32px 32px 24px; }
+h1 { font-size:clamp(25px,3vw,36px); font-weight:600; margin:0 0 28px; }
+.layout { display:grid; grid-template-columns:255px minmax(0,1fr); align-items:start; gap:32px; }
+.sidebar { padding-right:22px; border-right:1px solid #ddd; }
+.sidebar h2 { font-size:13px; color:#666; text-transform:uppercase; letter-spacing:1.1px; text-align:left; margin:4px 0 14px; }
+.scenarios { display:grid; gap:12px; }
+.scenario { width:100%; text-align:left; display:flex; flex-direction:column; gap:7px; padding:14px; border:1px solid #d8d8d8; border-radius:9px; background:#fff; color:#252525; cursor:pointer; font-family:inherit; }
+.scenario:hover { background:#f6f6f6; border-color:#a9a9a9; }
+.scenario[aria-selected="true"] { border-color:#bd193b; background:#fff5f6; box-shadow:inset 3px 0 0 #bd193b; }
+.scenario:focus-visible { outline:3px solid #bd193b; outline-offset:3px; }
+.scenario strong { font-size:16px; line-height:1.25; }
+.scenario small { color:#666; font-size:12px; line-height:1.4; }
+.scenario svg { width:100%; height:55px; }
+.simulations { min-width:0; }
+.simulation { min-width:0; padding:0 0 18px; }
+.simulation[hidden] { display:none !important; }
+h2 { font-size:clamp(20px,2.1vw,27px); font-weight:600; text-align:center; margin:0 0 12px; }
+.simulation svg { width:100%; max-width:1100px; margin:0 auto; height:auto; display:block; overflow:visible; }
+.control { max-width:680px; margin:8px auto 0; padding:16px 0 0; }
+.control label { display:flex; justify-content:space-between; align-items:baseline; gap:12px; font-size:18px; font-weight:600; }
+output { color:#bd193b; font-size:22px; font-variant-numeric:tabular-nums; }
+input[type="range"] { display:block; width:100%; height:36px; margin:9px 0 0; accent-color:#bd193b; cursor:pointer; }
+.limits { display:grid; grid-template-columns:1fr 1fr 1fr; font-size:13px; color:#666; }
+.limits span:nth-child(2) { text-align:center; }
+.limits span:last-child { text-align:right; }
+.note { max-width:900px; margin:25px auto 0; text-align:center; color:#666; font-size:13px; line-height:1.5; }
+@media (max-width:800px) { main { padding:24px 16px; } h1 { margin-bottom:20px; } .layout { grid-template-columns:1fr; gap:24px; } .sidebar { border-right:0; border-bottom:1px solid #ddd; padding:0 0 18px; } .scenarios { grid-template-columns:repeat(2,minmax(0,1fr)); } .scenario { padding:10px; } .scenario strong { font-size:14px; } .scenario svg { height:40px; } }
+@media (max-width:400px) { .scenario small { font-size:11px; } .limits { font-size:11px; } }
+
+.equation-panel { max-width:680px; margin:24px auto 0; padding:17px 20px; border:1px solid #ddd; border-radius:9px; background:#fafafa; }
+.equation-panel h3 { font-size:15px; font-weight:600; margin:0 0 11px; color:#252525; }
+.equation-content { display:grid; grid-template-columns: minmax(0,0.9fr) minmax(0,1.1fr); gap:20px; align-items:center; }
+.equation-formula { text-align:center; }
+.equation-formula math { font-size:30px; }
+.equation-location { margin:9px 0 0; color:#555; font-size:13px; line-height:1.4; }
+.equation-variables { display:grid; grid-template-columns:auto 1fr; column-gap:9px; row-gap:5px; margin:0; font-size:13px; line-height:1.35; }
+.equation-variables dt { margin:0; text-align:center; font-family:Georgia,serif; font-size:16px; font-style:italic; }
+.equation-variables dd { margin:0; }
+.equation-sign { margin:13px 0 0; padding-top:10px; border-top:1px solid #ddd; text-align:center; color:#666; font-size:12px; line-height:1.4; }
+@media (max-width:540px) { .equation-content { grid-template-columns:1fr; gap:14px; } .equation-panel { padding:14px 16px; } .equation-variables { max-width:320px; margin:0 auto; } }
+
+/* Compact classroom layout: keep the same simulations and equations. */
+main { max-width:1440px; padding:14px 22px 12px; }
+h1 { font-size:clamp(24px,2.5vw,30px); margin:0 0 13px; }
+.layout { grid-template-columns:218px minmax(0,1fr); gap:20px; }
+.sidebar { padding-right:14px; }
+.sidebar h2 { margin:3px 0 8px; }
+.scenarios { gap:8px; }
+.scenario { gap:4px; padding:9px 10px; border-radius:7px; }
+.scenario svg { height:48px; }
+.scenario strong { font-size:15px; }
+.scenario small { line-height:1.3; }
+.simulation { padding:0; }
+.simulation h2 { font-size:clamp(19px,2vw,24px); margin:0 0 3px; }
+.simulation svg { max-width:900px; }
+.control { max-width:830px; margin:0 auto; padding:3px 0 0; }
+.control label { font-size:16px; }
+output { font-size:20px; }
+input[type="range"] { height:28px; margin:2px 0 0; }
+.limits { font-size:12px; }
+.equation-panel { max-width:830px; margin:12px auto 0; padding:10px 15px; border-radius:7px; }
+.equation-panel h3 { margin:0 0 6px; }
+.equation-content { gap:15px; grid-template-columns:minmax(0,0.85fr) minmax(0,1.15fr); }
+.equation-formula math { font-size:29px; }
+.equation-location { margin:5px 0 0; }
+.equation-variables { row-gap:2px; line-height:1.25; }
+.equation-variables dt { font-size:15px; }
+.equation-sign { margin:7px 0 0; padding-top:6px; }
+.note { max-width:830px; margin:10px auto 0; font-size:12px; line-height:1.35; }
+@media (min-width:801px) and (max-height:760px) { .simulation svg { max-width: min(900px, calc((100vh - 420px) * 2.85)); } }
+@media (max-width:800px) {
+  main { padding:12px 14px; }
+  h1 { margin-bottom:10px; }
+  .layout { grid-template-columns:1fr; gap:12px; }
+  .sidebar { padding:0 0 10px; border-right:0; }
+  .sidebar h2 { margin:0 0 6px; }
+  .scenario { padding:7px 9px; }
+  .scenario strong { font-size:14px; }
+  .scenario svg { height:36px; }
+  .simulation svg { max-width:900px; }
+}
+@media (max-width:540px) {
+  .equation-content { grid-template-columns:1fr; gap:9px; }
+  .equation-panel { padding:9px 11px; }
+  .equation-variables { max-width:320px; }
+}
+</style>
+</head>
+<body>
+<main>
+<h1>Beam Deflection Simulations</h1>
+<div class="layout">
+<aside class="sidebar" aria-label="Beam loading scenarios">
+  <h2 id="scenario-heading">Loading scenarios</h2>
+  <div class="scenarios" role="tablist" aria-labelledby="scenario-heading" aria-orientation="vertical">
+    <button type="button" class="scenario" role="tab" id="ss-tab" aria-selected="true" aria-controls="ss-panel" tabindex="0">
+      <svg viewBox="0 0 190 55" aria-hidden="true" focusable="false">
+        <path d="M18 32 H172 V39 H18 Z" fill="#e7e7e7" stroke="#555" stroke-width="1.2"/>
+        <path d="M18 39 L9 51 H27 Z M172 39 L163 46 H181 Z" fill="#eee" stroke="#555" stroke-width="1.2"/>
+        <circle cx="167" cy="49" r="2.7" fill="#fff" stroke="#555"/><circle cx="177" cy="49" r="2.7" fill="#fff" stroke="#555"/>
+        <path d="M3 52 H33 M157 52 H187" stroke="#555" fill="none"/>
+        <path d="M95 6 V30" stroke="#bd193b" stroke-width="2.4"/><path d="M90 22 L95 32 L100 22 Z" fill="#bd193b"/>
+      </svg>
+      <strong>Simply Supported</strong><small>Point load at the center</small>
+    </button>
+    <button type="button" class="scenario" role="tab" id="cl-tab" aria-selected="false" aria-controls="cl-panel" tabindex="-1">
+      <svg viewBox="0 0 190 55" aria-hidden="true" focusable="false">
+        <path d="M18 32 H172 V39 H18 Z" fill="#e7e7e7" stroke="#555" stroke-width="1.2"/>
+        <path d="M18 15 V53 M18 17 l-8 7 M18 25 l-8 7 M18 33 l-8 7 M18 41 l-8 7 M18 49 l-5 4" stroke="#555" fill="none" stroke-width="1.2"/>
+        <path d="M172 6 V30" stroke="#bd193b" stroke-width="2.4"/><path d="M167 22 L172 32 L177 22 Z" fill="#bd193b"/>
+      </svg>
+      <strong>Cantilever</strong><small>Point load at the free end</small>
+    </button>
+  </div>
+</aside>
+<div class="simulations">
+<section class="simulation" id="ss-panel" role="tabpanel" aria-labelledby="ss-tab">
+<h2>Simply Supported Beam Deflection</h2>
+  <svg viewBox="65 15 860 305" role="img" aria-labelledby="ss-diagram-title ss-diagram-description">
+    <title id="ss-diagram-title">Simply supported rectangular beam with central point load</title>
+    <desc id="ss-diagram-description">A pin support at the left and a roller support at the right hold a beam with a signed point force at midspan. Positive force bends the beam downward and negative force bends it upward.</desc>
+    <defs>
+      <marker id="ss-dim-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+        <path d="M0 0 L8 4 L0 8 Z" fill="#333"/>
+      </marker>
+      <marker id="ss-force-arrow" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="16" markerHeight="16" orient="auto" markerUnits="userSpaceOnUse">
+        <path d="M0 0 L14 7 L0 14 L3.5 7 Z" fill="#bd193b"/>
+      </marker>
+    </defs>
+    <!-- Span dimension -->
+    <g stroke="#333" stroke-width="1.2" fill="none">
+      <path d="M120 43 V143 M840 43 V143"/>
+      <line x1="121" y1="57" x2="839" y2="57" marker-start="url(#ss-dim-arrow)" marker-end="url(#ss-dim-arrow)"/>
+    </g>
+    <text x="480" y="43" text-anchor="middle" font-family="Georgia, serif" font-size="24" font-style="italic" fill="#252525">L</text>
+    <!-- Pin and roller supports: both constrain vertical displacement. -->
+    <g stroke="#555" stroke-width="1.6" stroke-linejoin="round" fill="#eee">
+      <path d="M120 219 L95 263 L145 263 Z"/>
+      <path d="M840 219 L815 247 L865 247 Z"/>
+      <circle cx="827" cy="255" r="7.5"/>
+      <circle cx="853" cy="255" r="7.5"/>
+    </g>
+    <g stroke="#555" stroke-width="1.4" fill="none">
+      <path d="M82 263 H158 M802 263 H878"/>
+      <path d="M88 263 l-11 12 M102 263 l-11 12 M116 263 l-11 12 M130 263 l-11 12 M144 263 l-11 12 M158 263 l-11 12
+               M808 263 l-11 12 M822 263 l-11 12 M836 263 l-11 12 M850 263 l-11 12 M864 263 l-11 12 M878 263 l-11 12"/>
+    </g>
+    <!-- The upper and lower edges follow the same elastic deflection curve. -->
+    <path id="ss-beam" d="M120 195 H840 V219 H120 Z" fill="#e7e7e7" stroke="#555" stroke-width="1.8" stroke-linejoin="round"/>
+    <g stroke="#555" stroke-width="1.5" fill="#f7f7f7">
+      <circle cx="120" cy="219" r="7"/>
+      <circle cx="840" cy="219" r="7"/>
+    </g>
+    <!-- Undeformed top surface. -->
+    <line id="ss-reference" x1="120" y1="195" x2="840" y2="195" stroke="#777" stroke-width="1.3" stroke-dasharray="9 7" opacity="0"/>
+    <!-- Central point load. -->
+    <g id="ss-load" visibility="hidden">
+      <line id="ss-load-line" x1="480" x2="480" y1="130" y2="195" stroke="#bd193b" stroke-width="3.2" marker-end="url(#ss-force-arrow)"/>
+      <text id="ss-load-label" x="480" y="119" text-anchor="middle" font-family="Georgia, serif" font-size="26" font-style="italic" fill="#bd193b">F</text>
+    </g>
+    <!-- Midspan deflection, measured from the original top surface. -->
+    <g id="ss-deflection" visibility="hidden" stroke="#333" stroke-width="1.2" fill="none">
+      <line id="ss-witness" x1="482" x2="560" y1="195" y2="195"/>
+      <line id="ss-deflection-line" x1="550" x2="550" y1="195" y2="195" marker-start="url(#ss-dim-arrow)" marker-end="url(#ss-dim-arrow)"/>
+      <text id="ss-deflection-label" x="566" y="195" font-family="Georgia, serif" font-size="25" font-style="italic" fill="#252525" stroke="none" dominant-baseline="middle">δ</text>
+    </g>
+  </svg>
+  <div class="control">
+    <label for="ss-force">Applied force <output id="ss-force-value" for="ss-force">+35 N</output></label>
+    <input id="ss-force" type="range" min="-100" max="100" step="1" value="35" aria-label="Applied force in newtons" aria-valuetext="35 newtons">
+    <div class="limits" aria-hidden="true"><span>−100 N (up)</span><span>0 N</span><span>+100 N (down)</span></div>
+  </div>
+  <div class="equation-panel" id="ss-equation" aria-labelledby="ss-equation-heading">
+    <h3 id="ss-equation-heading">Maximum deflection equation</h3>
+    <div class="equation-content">
+      <div class="equation-formula">
+        <math display="block" aria-label="Maximum signed deflection equals F times L cubed divided by 48 E I">
+          <msub><mi>δ</mi><mtext>max</mtext></msub><mo>=</mo>
+          <mfrac><mrow><mi>F</mi><msup><mi>L</mi><mn>3</mn></msup></mrow><mrow><mn>48</mn><mi>E</mi><mi>I</mi></mrow></mfrac>
+        </math>
+        <p class="equation-location">At the center of the beam</p>
+      </div>
+      <dl class="equation-variables">
+        <dt>δ<sub>max</sub></dt><dd>Maximum signed deflection (m)</dd>
+        <dt>F</dt><dd>Applied point force (N)</dd>
+        <dt>L</dt><dd>Beam length (m)</dd>
+        <dt>E</dt><dd>Modulus of elasticity (Pa)</dd>
+        <dt>I</dt><dd>Area moment of inertia (m<sup>4</sup>)</dd>
+      </dl>
+    </div>
+    <p class="equation-sign">Sign convention: positive deflection is downward; negative deflection is upward.</p>
+  </div>
+</section>
+<section class="simulation" id="cl-panel" role="tabpanel" aria-labelledby="cl-tab" hidden>
+<h2>Cantilever Beam Deflection</h2>
+  <svg viewBox="65 15 860 305" role="img" aria-labelledby="cl-diagram-title cl-diagram-description">
+    <title id="cl-diagram-title">Cantilever rectangular beam with a point load at its free end</title>
+    <desc id="cl-diagram-description">The beam is fixed at the left end, with a signed point force at the free right end. Positive force bends the beam downward and negative force bends it upward. Both displacement and slope are zero at the fixed end.</desc>
+    <defs>
+      <marker id="cl-dim-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+        <path d="M0 0 L8 4 L0 8 Z" fill="#333"/>
+      </marker>
+      <marker id="cl-force-arrow" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="16" markerHeight="16" orient="auto" markerUnits="userSpaceOnUse">
+        <path d="M0 0 L14 7 L0 14 L3.5 7 Z" fill="#bd193b"/>
+      </marker>
+    </defs>
+    <!-- Span dimension, measured along the undeformed beam. -->
+    <g stroke="#333" stroke-width="1.2" fill="none">
+      <path d="M120 43 V115 M810 43 V85"/>
+      <line x1="121" y1="57" x2="809" y2="57" marker-start="url(#cl-dim-arrow)" marker-end="url(#cl-dim-arrow)"/>
+    </g>
+    <text x="465" y="43" text-anchor="middle" font-family="Georgia, serif" font-size="24" font-style="italic" fill="#252525">L</text>
+    <!-- Fixed wall at the left end. -->
+    <g stroke="#555" stroke-width="1.5" fill="none">
+      <path d="M120 124 V290" stroke-width="2"/>
+      <path d="M120 132 l-18 16 M120 150 l-18 16 M120 168 l-18 16 M120 186 l-18 16 M120 204 l-18 16 M120 222 l-18 16 M120 240 l-18 16 M120 258 l-18 16 M120 276 l-18 16"/>
+    </g>
+    <!-- Rectangular beam. Both edges follow the elastic deflection curve. -->
+    <path id="cl-beam" d="M120 195 H810 V219 H120 Z" fill="#e7e7e7" stroke="#555" stroke-width="1.8" stroke-linejoin="round"/>
+    <!-- Undeformed top surface. -->
+    <line id="cl-reference" x1="120" y1="195" x2="810" y2="195" stroke="#777" stroke-width="1.3" stroke-dasharray="9 7" opacity="0"/>
+    <!-- Free-end point load. -->
+    <g id="cl-load" visibility="hidden">
+      <line id="cl-load-line" x1="810" x2="810" y1="130" y2="195" stroke="#bd193b" stroke-width="3.2" marker-end="url(#cl-force-arrow)"/>
+      <text id="cl-load-label" x="810" y="119" text-anchor="middle" font-family="Georgia, serif" font-size="26" font-style="italic" fill="#bd193b">F</text>
+    </g>
+    <!-- Tip deflection, measured from the original top surface. -->
+    <g id="cl-deflection" visibility="hidden" stroke="#333" stroke-width="1.2" fill="none">
+      <line x1="810" x2="885" y1="195" y2="195"/>
+      <line id="cl-witness" x1="810" x2="885" y1="195" y2="195"/>
+      <line id="cl-deflection-line" x1="875" x2="875" y1="195" y2="195" marker-start="url(#cl-dim-arrow)" marker-end="url(#cl-dim-arrow)"/>
+      <text id="cl-deflection-label" x="891" y="195" font-family="Georgia, serif" font-size="25" font-style="italic" fill="#252525" stroke="none" dominant-baseline="middle">δ</text>
+    </g>
+  </svg>
+  <div class="control">
+    <label for="cl-force">Applied force <output id="cl-force-value" for="cl-force">+35 N</output></label>
+    <input id="cl-force" type="range" min="-100" max="100" step="1" value="35" aria-label="Applied force in newtons" aria-valuetext="35 newtons">
+    <div class="limits" aria-hidden="true"><span>−100 N (up)</span><span>0 N</span><span>+100 N (down)</span></div>
+  </div>
+  <div class="equation-panel" id="cl-equation" aria-labelledby="cl-equation-heading">
+    <h3 id="cl-equation-heading">Maximum deflection equation</h3>
+    <div class="equation-content">
+      <div class="equation-formula">
+        <math display="block" aria-label="Maximum signed deflection equals F times L cubed divided by 3 E I">
+          <msub><mi>δ</mi><mtext>max</mtext></msub><mo>=</mo>
+          <mfrac><mrow><mi>F</mi><msup><mi>L</mi><mn>3</mn></msup></mrow><mrow><mn>3</mn><mi>E</mi><mi>I</mi></mrow></mfrac>
+        </math>
+        <p class="equation-location">At the free end of the beam</p>
+      </div>
+      <dl class="equation-variables">
+        <dt>δ<sub>max</sub></dt><dd>Maximum signed deflection (m)</dd>
+        <dt>F</dt><dd>Applied point force (N)</dd>
+        <dt>L</dt><dd>Beam length (m)</dd>
+        <dt>E</dt><dd>Modulus of elasticity (Pa)</dd>
+        <dt>I</dt><dd>Area moment of inertia (m<sup>4</sup>)</dd>
+      </dl>
+    </div>
+    <p class="equation-sign">Sign convention: positive deflection is downward; negative deflection is upward.</p>
+  </div>
+</section>
+<p class="note">Deflections are independently exaggerated for visibility; the diagrams do not share a physical deflection scale. Both equations assume small deflections and linearly elastic beams with constant bending stiffness. No physical values of L, E, or I are specified for the animation. The supported ends are idealized as constrained vertically in both directions.</p>
+</div>
+</div>
+</main>
+<script>
+(function () {
+'use strict';
+const slider = document.getElementById('ss-force');
+const output = document.getElementById('ss-force-value');
+const beam = document.getElementById('ss-beam');
+const reference = document.getElementById('ss-reference');
+const load = document.getElementById('ss-load');
+const loadLine = document.getElementById('ss-load-line');
+const loadLabel = document.getElementById('ss-load-label');
+const deflection = document.getElementById('ss-deflection');
+const witness = document.getElementById('ss-witness');
+const dimension = document.getElementById('ss-deflection-line');
+const deflectionLabel = document.getElementById('ss-deflection-label');
+const left = 120, right = 840, middle = 480, beamTop = 195, thickness = 24;
+const sixth = (right - left) / 6;
+const maxVisualDeflection = 92; // SVG units; deliberately exaggerated, not a physical measurement.
+function set(element, attrs) {
+  for (const [key, value] of Object.entries(attrs)) element.setAttribute(key, value);
+}
+function update() {
+  const force = Number(slider.value);
+  const d = maxVisualDeflection * force / Number(slider.max);
+  const bottom = beamTop + thickness;
+  // Normalized Euler-Bernoulli deflection for a central point load:
+  // y/d = u*(3-4*u*u), where u = min(x/L, 1-x/L).
+  // Each half is exactly represented by a cubic Bezier segment.
+  beam.setAttribute('d', [
+    `M ${left} ${beamTop}`,
+    `C ${left+sixth} ${beamTop+d/2} ${middle-sixth} ${beamTop+d} ${middle} ${beamTop+d}`,
+    `C ${middle+sixth} ${beamTop+d} ${right-sixth} ${beamTop+d/2} ${right} ${beamTop}`,
+    `L ${right} ${bottom}`,
+    `C ${right-sixth} ${bottom+d/2} ${middle+sixth} ${bottom+d} ${middle} ${bottom+d}`,
+    `C ${middle-sixth} ${bottom+d} ${left+sixth} ${bottom+d/2} ${left} ${bottom} Z`
+  ].join(' '));
+  const direction = Math.sign(force);
+  const magnitude = Math.abs(force);
+  output.value = `${force < 0 ? '−' + magnitude : force > 0 ? '+' + force : '0'} N`;
+  slider.setAttribute('aria-valuetext', `${magnitude} newtons${force < 0 ? ' upward' : force > 0 ? ' downward' : ''}`);
+  reference.setAttribute('opacity', magnitude > 0 ? '1' : '0');
+  load.setAttribute('visibility', magnitude > 0 ? 'visible' : 'hidden');
+  // Apply upward forces to the underside and downward forces to the top.
+  const endY = (direction < 0 ? bottom + 1 : beamTop - 1) + d;
+  const startY = endY - direction * (42 + 0.68 * magnitude);
+  set(loadLine, { y1: startY, y2: endY });
+  loadLabel.setAttribute('y', startY + (direction < 0 ? 28 : -10));
+  deflection.setAttribute('visibility', magnitude > 0 ? 'visible' : 'hidden');
+  set(witness, { y1: beamTop+d, y2: beamTop+d });
+  dimension.setAttribute('y2', beamTop+d);
+  deflectionLabel.setAttribute('y', beamTop+d/2);
+  // Avoid overlapping arrowheads for very small deflections.
+  for (const attr of ['marker-start', 'marker-end']) {
+    if (Math.abs(d) >= 17) dimension.setAttribute(attr, 'url(#ss-dim-arrow)');
+    else dimension.removeAttribute(attr);
+  }
+}
+slider.addEventListener('input', update);
+slider.addEventListener('change', update);
+update();
+})();
+(function () {
+'use strict';
+const slider = document.getElementById('cl-force');
+const output = document.getElementById('cl-force-value');
+const beam = document.getElementById('cl-beam');
+const reference = document.getElementById('cl-reference');
+const load = document.getElementById('cl-load');
+const loadLine = document.getElementById('cl-load-line');
+const loadLabel = document.getElementById('cl-load-label');
+const deflection = document.getElementById('cl-deflection');
+const witness = document.getElementById('cl-witness');
+const dimension = document.getElementById('cl-deflection-line');
+const deflectionLabel = document.getElementById('cl-deflection-label');
+const left = 120, right = 810, beamTop = 195, thickness = 24;
+const third = (right - left) / 3;
+const maxVisualDeflection = 92; // SVG units; deliberately exaggerated, not a physical measurement.
+function set(element, attrs) {
+  for (const [key, value] of Object.entries(attrs)) element.setAttribute(key, value);
+}
+function update() {
+  const force = Number(slider.value);
+  const d = maxVisualDeflection * force / Number(slider.max);
+  const bottom = beamTop + thickness;
+  // Euler-Bernoulli cantilever with a point load at its free end:
+  // y/d = u^2*(3-u)/2, where u = x/L and d = F*L^3/(3*E*I).
+  // A cubic Bezier represents this normalized curve exactly.
+  // The fixed end retains zero displacement and zero slope.
+  beam.setAttribute('d', [
+    `M ${left} ${beamTop}`,
+    `C ${left+third} ${beamTop} ${right-third} ${beamTop+d/2} ${right} ${beamTop+d}`,
+    `L ${right} ${bottom+d}`,
+    `C ${right-third} ${bottom+d/2} ${left+third} ${bottom} ${left} ${bottom} Z`
+  ].join(' '));
+  const direction = Math.sign(force);
+  const magnitude = Math.abs(force);
+  output.value = `${force < 0 ? '−' + magnitude : force > 0 ? '+' + force : '0'} N`;
+  slider.setAttribute('aria-valuetext', `${magnitude} newtons${force < 0 ? ' upward' : force > 0 ? ' downward' : ''}`);
+  reference.setAttribute('opacity', magnitude > 0 ? '1' : '0');
+  load.setAttribute('visibility', magnitude > 0 ? 'visible' : 'hidden');
+  // Apply upward forces to the underside and downward forces to the top.
+  const endY = (direction < 0 ? bottom + 1 : beamTop - 1) + d;
+  const startY = endY - direction * (42 + 0.68 * magnitude);
+  set(loadLine, { y1: startY, y2: endY });
+  loadLabel.setAttribute('y', startY + (direction < 0 ? 28 : -10));
+  deflection.setAttribute('visibility', magnitude > 0 ? 'visible' : 'hidden');
+  set(witness, { y1: beamTop+d, y2: beamTop+d });
+  dimension.setAttribute('y2', beamTop+d);
+  deflectionLabel.setAttribute('y', beamTop+d/2);
+  // Avoid overlapping arrowheads for very small deflections.
+  for (const attr of ['marker-start', 'marker-end']) {
+    if (Math.abs(d) >= 17) dimension.setAttribute(attr, 'url(#cl-dim-arrow)');
+    else dimension.removeAttribute(attr);
+  }
+}
+slider.addEventListener('input', update);
+slider.addEventListener('change', update);
+update();
+})();
+
+(function () {
+  'use strict';
+  const tabs = Array.from(document.querySelectorAll('.scenario[role="tab"]'));
+  function activate(tab, moveFocus = false) {
+    for (const item of tabs) {
+      const selected = item === tab;
+      item.setAttribute('aria-selected', String(selected));
+      item.tabIndex = selected ? 0 : -1;
+      document.getElementById(item.getAttribute('aria-controls')).hidden = !selected;
+    }
+    if (moveFocus) tab.focus();
+  }
+  for (const tab of tabs) {
+    tab.addEventListener('click', () => activate(tab));
+    tab.addEventListener('keydown', event => {
+      const index = tabs.indexOf(tab);
+      let next = index;
+      switch (event.key) {
+        case 'ArrowDown': case 'ArrowRight': next = (index + 1) % tabs.length; break;
+        case 'ArrowUp': case 'ArrowLeft': next = (index + tabs.length - 1) % tabs.length; break;
+        case 'Home': next = 0; break;
+        case 'End': next = tabs.length - 1; break;
+        default: return;
+      }
+      event.preventDefault();
+      activate(tabs[next], true);
+    });
+  }
+  activate(tabs[0]);
+})();
+</script>
+</body>
+</html>
